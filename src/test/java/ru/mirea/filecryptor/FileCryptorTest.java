@@ -428,4 +428,74 @@ class FileCryptorTest {
             assertEquals("Content #" + i, Files.readString(dec));
         }
     }
+
+    @Test
+    void test36_EncryptSameDataWithSamePasswordProducesIdenticalCiphertext() throws Exception {
+        byte[] data = "Deterministic AES check".getBytes(StandardCharsets.UTF_8);
+        byte[] enc1 = aesStrategy.encrypt(data, "samePassword");
+        byte[] enc2 = aesStrategy.encrypt(data, "samePassword");
+        assertArrayEquals(enc1, enc2);
+    }
+
+    @Test
+    void test37_EncryptAndDecryptMultilineTextWithNewlines() throws Exception {
+        byte[] data = "Line 1\nLine 2\r\nLine 3\tTabbed".getBytes(StandardCharsets.UTF_8);
+        byte[] encrypted = aesStrategy.encrypt(data, "multilinePass");
+        assertArrayEquals(data, aesStrategy.decrypt(encrypted, "multilinePass"));
+    }
+
+    @Test
+    void test38_DecryptEmptyByteArrayReturnsEmptyArray() throws Exception {
+        byte[] emptyCipher = new byte[0];
+        byte[] result = aesStrategy.decrypt(emptyCipher, "anyPass");
+        assertArrayEquals(new byte[0], result);
+    }
+
+
+    @Test
+    void test39_BuilderSetsNullPathsAndPasswordWhenNotProvided() {
+        CryptoTask task = new CryptoTask.Builder().build();
+        assertNull(task.getInputPath());
+        assertNull(task.getOutputPath());
+        assertNull(task.getPassword());
+        assertFalse(task.isDeleteOriginal());
+    }
+
+    @Test
+    void test40_FacadeOverwritesExistingOutputFileOnEncryption() throws Exception {
+        Path src = tempDir.resolve("source.txt");
+        Path enc = tempDir.resolve("existing.enc");
+        Files.writeString(src, "Fresh secret content");
+        Files.writeString(enc, "Old unencrypted garbage");
+
+        facade.processEncryption(createTask(src, enc, "pass123"));
+        assertNotEquals("Old unencrypted garbage", Files.readString(enc, StandardCharsets.ISO_8859_1));
+    }
+
+    @Test
+    void test41_FacadeCreatesOutputInNestedExistingDirectory() throws Exception {
+        Path nestedDir = tempDir.resolve("level1/level2");
+        Files.createDirectories(nestedDir);
+        Path src = tempDir.resolve("root.txt");
+        Path enc = nestedDir.resolve("nested.enc");
+        Path dec = nestedDir.resolve("nested_dec.txt");
+        Files.writeString(src, "Nested folder data");
+
+        facade.processEncryption(createTask(src, enc, "nestedPass"));
+        facade.processDecryption(createTask(enc, dec, "nestedPass"));
+        assertEquals("Nested folder data", Files.readString(dec));
+    }
+
+    @Test
+    void test42_FacadeHandlesCyrillicAndSpecialCharsInFileName() throws Exception {
+        Path src = tempDir.resolve("отчёт_№1_(финал).txt");
+        Path enc = tempDir.resolve("отчёт_№1_(финал).enc");
+        Path dec = tempDir.resolve("восстановленный_№1.txt");
+        Files.writeString(src, "Данные файла с кириллическим именем", StandardCharsets.UTF_8);
+
+        facade.processEncryption(createTask(src, enc, "cyrillicFilePass"));
+        facade.processDecryption(createTask(enc, dec, "cyrillicFilePass"));
+        assertEquals("Данные файла с кириллическим именем", Files.readString(dec, StandardCharsets.UTF_8));
+    }
+
 }
