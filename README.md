@@ -30,6 +30,11 @@
    ```bash
    chcp 65001; java "-Dstdout.encoding=UTF-8" "-Dfile.encoding=UTF-8" -jar target\filecryptor-1.0.0.jar
    ```
+### Шаг 3. Запустите и закоммитьте тесты
+
+   Запустите проверку в терминале VS Code:
+   ```powershell
+   mvn test
 
 ## Использованные зависимости и плагины
 1. **SLF4J / Logback (`ch.qos.logback:logback-classic`)** — библиотека логирования хода выполнения операций шифрования и дешифрования.
