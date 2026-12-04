@@ -11,33 +11,53 @@
   * `facade/FileCryptorFacade.java` — структурный паттерн **Фасад (Facade)**;
   * `Main.java` — точка входа в приложение.
 * `src/main/resources/logback.xml` — конфигурация системы логирования **Logback**.
-* `src/test/java/ru/mirea/filecryptor/FileCryptorTest.java` — модульные тесты JUnit 5.
+* `src/test/java/ru/mirea/filecryptor/FileCryptorTest.java` — набор из 42 модульных тестов JUnit 5.
 * `pom.xml` — конфигурация системы сборки **Apache Maven**.
+* `Dockerfile` и `.dockerignore` — конфигурация многостадийной сборки и запуска в контейнере **Docker**.
 
 ## Требования для сборки
-* JDK 17 или выше
-* Apache Maven 3.8+
+* **Локально:** JDK 17 или выше, Apache Maven 3.8+
+* **В контейнере:** Docker Engine / Docker Desktop
 
-## Инструкция по сборке и запуску
+## Инструкция по локальной сборке и запуску (Maven)
 
-1. **Сборка проекта и запуск модульных тестов:**
+1. **Сборка проекта и запуск модульных тестов (42 теста):**
    ```bash
    mvn clean package
    ```
-   После успешной сборки исполняемый файл появится по пути `target/filecryptor-1.0.0.jar`.
+   После успешной сборки автономный исполняемый файл появится по пути `target/filecryptor-1.0.0.jar`.
 
 2. **Запуск скомпилированного приложения:**
    ```bash
-   chcp 65001; java "-Dstdout.encoding=UTF-8" "-Dfile.encoding=UTF-8" -jar target\filecryptor-1.0.0.jar
+   java -Dfile.encoding=UTF-8 -jar target/filecryptor-1.0.0.jar
    ```
-### Шаг 3. Запустите и закоммитьте тесты
 
-   Запустите проверку в терминале VS Code:
-   ```powershell
-   mvn test
+## Инструкция по сборке и запуску в Docker
+
+Проект использует многостадийную сборку (`multi-stage build`): на первом этапе в Linux-контейнере выполняется загрузка зависимостей, компиляция и прогон всех 42 тестов JUnit 5, а на втором этапе формируется лёгкий образ только с JRE 17 для запуска приложения.
+
+1. **Сборка Docker-образа (с автоматическим прогоном тестов):**
+   ```bash
+   docker build -t filecryptor:1.0.0 .
+   ```
+
+2. **Запуск контейнера:**
+   ```bash
+   docker run --rm filecryptor:1.0.0
+   ```
+   Для передачи аргументов командной строки приложению укажите их после имени образа:
+   ```bash
+   docker run --rm filecryptor:1.0.0 <аргументы>
+   ```
+
+3. **Запуск только модульных тестов внутри контейнера:**
+   ```bash
+   docker build --target builder -t filecryptor-test .
+   docker run --rm filecryptor-test mvn test
+   ```
 
 ## Использованные зависимости и плагины
 1. **SLF4J / Logback (`ch.qos.logback:logback-classic`)** — библиотека логирования хода выполнения операций шифрования и дешифрования.
-2. **JUnit Jupiter (`org.junit.jupiter:junit-jupiter:5.10.2`)** — фреймворк модульного тестирования для автоматической проверки цикла шифрования и дешифрования при сборке.
+2. **JUnit Jupiter (`org.junit.jupiter:junit-jupiter:5.10.2`)** — фреймворк модульного тестирования для автоматической проверки криптографических операций, строителя задач и фасада.
 3. **Maven Surefire Plugin (`3.2.5`)** — плагин автоматического запуска тестов на фазе `test`.
-4. **Maven JAR Plugin (`3.3.0`)** — плагин упаковки проекта в исполняемый JAR-архив с указанием точки входа `Main-Class`.
+4. **Maven Shade Plugin** — плагин упаковки проекта и всех его зависимостей в единый исполняемый uber-JAR.
