@@ -37,51 +37,49 @@ class FileCryptorTest {
                 .setPassword(pass)
                 .build();
     }
-
-    // --- Блок 1: Тесты стратегии шифрования AesStrategy (14 тестов) ---
-
+    // Проверка базового цикла шифрования и дешифрования латинской строки
     @Test
     void test01_EncryptAndDecryptBasicText() throws Exception {
         byte[] data = "Hello, MIREA!".getBytes(StandardCharsets.UTF_8);
         byte[] encrypted = aesStrategy.encrypt(data, "secret123");
         assertArrayEquals(data, aesStrategy.decrypt(encrypted, "secret123"));
     }
-
+    // Убеждается, что зашифрованный массив байтов не совпадает с исходным текстом
     @Test
     void test02_EncryptedDataDiffersFromOriginal() throws Exception {
         byte[] data = "Sensitive information".getBytes(StandardCharsets.UTF_8);
         byte[] encrypted = aesStrategy.encrypt(data, "pass");
         assertNotEquals(new String(data, StandardCharsets.UTF_8), new String(encrypted, StandardCharsets.ISO_8859_1));
     }
-
+    // Проверяет корректную работу с кириллицей (UTF-8) как в данных, так и в пароле
     @Test
     void test03_EncryptAndDecryptCyrillicText() throws Exception {
         byte[] data = "Секретный текст на русском языке 12345".getBytes(StandardCharsets.UTF_8);
         byte[] encrypted = aesStrategy.encrypt(data, "парольКириллица");
         assertArrayEquals(data, aesStrategy.decrypt(encrypted, "парольКириллица"));
     }
-
+    // Проверяет обработку пустого массива байтов
     @Test
     void test04_EncryptAndDecryptEmptyArray() throws Exception {
         byte[] empty = new byte[0];
         byte[] encrypted = aesStrategy.encrypt(empty, "password");
         assertArrayEquals(empty, aesStrategy.decrypt(encrypted, "password"));
     }
-
+    // Проверяет шифрование и дешифрование минимального блока данных размером 1 байт
     @Test
     void test05_EncryptAndDecryptSingleByte() throws Exception {
         byte[] single = new byte[]{42};
         byte[] encrypted = aesStrategy.encrypt(single, "key");
         assertArrayEquals(single, aesStrategy.decrypt(encrypted, "key"));
     }
-
+    // Проверяет граничный случай, когда длина данных кратна размеру блока AES
     @Test
     void test06_EncryptAndDecryptBlockSize16Bytes() throws Exception {
         byte[] exactBlock = "1234567890123456".getBytes(StandardCharsets.UTF_8);
         byte[] encrypted = aesStrategy.encrypt(exactBlock, "blockPass");
         assertArrayEquals(exactBlock, aesStrategy.decrypt(encrypted, "blockPass"));
     }
-
+    // Проверяет стабильность и целостность данных при обработке большого массива
     @Test
     void test07_EncryptAndDecryptLargeData512KB() throws Exception {
         byte[] largeData = new byte[1024 * 512];
@@ -89,7 +87,7 @@ class FileCryptorTest {
         byte[] encrypted = aesStrategy.encrypt(largeData, "strongPassword!@#");
         assertArrayEquals(largeData, aesStrategy.decrypt(encrypted, "strongPassword!@#"));
     }
-
+    // Проверяет генерацию ключа SHA-256 из пароля, содержащего спецсимволы и знаки пунктуации
     @Test
     void test08_EncryptAndDecryptSpecialCharactersPassword() throws Exception {
         byte[] data = "Test payload".getBytes(StandardCharsets.UTF_8);
@@ -97,7 +95,7 @@ class FileCryptorTest {
         byte[] encrypted = aesStrategy.encrypt(data, complexPass);
         assertArrayEquals(data, aesStrategy.decrypt(encrypted, complexPass));
     }
-
+    // Проверяет работу с длинным паролем
     @Test
     void test09_EncryptAndDecryptVeryLongPassword() throws Exception {
         byte[] data = "Payload".getBytes(StandardCharsets.UTF_8);
@@ -105,21 +103,21 @@ class FileCryptorTest {
         byte[] encrypted = aesStrategy.encrypt(data, longPass);
         assertArrayEquals(data, aesStrategy.decrypt(encrypted, longPass));
     }
-
+    // Проверяет корректность хеширования и работы алгоритма при пустом пароле
     @Test
     void test10_EncryptAndDecryptWithEmptyPassword() throws Exception {
         byte[] data = "Some data".getBytes(StandardCharsets.UTF_8);
         byte[] encrypted = aesStrategy.encrypt(data, "");
         assertArrayEquals(data, aesStrategy.decrypt(encrypted, ""));
     }
-
+    // Проверяет выброс исключения при попытке расшифровать данные неверным паролем
     @Test
     void test11_DecryptWithWrongPasswordThrowsException() throws Exception {
         byte[] data = "Secret message".getBytes(StandardCharsets.UTF_8);
         byte[] encrypted = aesStrategy.encrypt(data, "correctPassword");
         assertThrows(Exception.class, () -> aesStrategy.decrypt(encrypted, "wrongPassword"));
     }
-
+    // Проверяет выброс исключения при повреждении (изменении) байтов шифротекста
     @Test
     void test12_DecryptCorruptedDataThrowsException() throws Exception {
         byte[] data = "Valid data".getBytes(StandardCharsets.UTF_8);
@@ -127,7 +125,7 @@ class FileCryptorTest {
         encrypted[encrypted.length - 1] ^= 0xFF;
         assertThrows(Exception.class, () -> aesStrategy.decrypt(encrypted, "password"));
     }
-
+    // Проверяет реакцию на обрезанный/неполный файл шифротекста
     @Test
     void test13_DecryptTruncatedDataThrowsException() throws Exception {
         byte[] data = "Valid data for truncation".getBytes(StandardCharsets.UTF_8);
@@ -136,7 +134,7 @@ class FileCryptorTest {
         System.arraycopy(encrypted, 0, truncated, 0, truncated.length);
         assertThrows(Exception.class, () -> aesStrategy.decrypt(truncated, "password"));
     }
-
+    // Подтверждает, что шифрование одного и того же текста разными паролями дает разный результат
     @Test
     void test14_DifferentPasswordsProduceDifferentCiphertexts() throws Exception {
         byte[] data = "Same plaintext".getBytes(StandardCharsets.UTF_8);
@@ -144,9 +142,7 @@ class FileCryptorTest {
         byte[] enc2 = aesStrategy.encrypt(data, "password2");
         assertFalse(Arrays.equals(enc1, enc2));
     }
-
-    // --- Блок 2: Тесты модели и строителя CryptoTask.Builder (8 тестов) ---
-
+    // Проверяет корректную установку путей входного и выходного файлов
     @Test
     void test15_BuilderSetsInputAndOutputPaths() {
         CryptoTask task = new CryptoTask.Builder()
@@ -157,7 +153,7 @@ class FileCryptorTest {
         assertEquals("input.txt", task.getInputPath());
         assertEquals("output.enc", task.getOutputPath());
     }
-
+    // Проверяет сохранение переданного пароля в объекте задачи
     @Test
     void test16_BuilderSetsPasswordCorrectly() {
         CryptoTask task = new CryptoTask.Builder()
@@ -167,7 +163,7 @@ class FileCryptorTest {
                 .build();
         assertEquals("mySecretPass", task.getPassword());
     }
-
+    // Проверяет, что по умолчанию флаг удаления исходного файла (deleteOriginal) равен false
     @Test
     void test17_BuilderDefaultDeleteOriginalIsFalse() {
         CryptoTask task = new CryptoTask.Builder()
@@ -177,7 +173,7 @@ class FileCryptorTest {
                 .build();
         assertFalse(task.isDeleteOriginal());
     }
-
+    // Проверяет установку флага deleteOriginal в значение true
     @Test
     void test18_BuilderSetsDeleteOriginalTrue() {
         CryptoTask task = new CryptoTask.Builder()
@@ -188,7 +184,7 @@ class FileCryptorTest {
                 .build();
         assertTrue(task.isDeleteOriginal());
     }
-
+    // Проверяет явную установку флага deleteOriginal в false
     @Test
     void test19_BuilderSetsDeleteOriginalFalseExplicitly() {
         CryptoTask task = new CryptoTask.Builder()
@@ -199,7 +195,7 @@ class FileCryptorTest {
                 .build();
         assertFalse(task.isDeleteOriginal());
     }
-
+    // Проверяет работоспособность цепочки вызовов (fluent interface) независимо от порядка методов
     @Test
     void test20_BuilderAllowsChainingInAnyOrder() {
         CryptoTask task = new CryptoTask.Builder()
@@ -213,7 +209,7 @@ class FileCryptorTest {
         assertEquals("in.txt", task.getInputPath());
         assertEquals("out.txt", task.getOutputPath());
     }
-
+    // Проверяет, что повторный вызов build() создает новый независимый экземпляр CryptoTask
     @Test
     void test21_BuilderCreatesDistinctTaskInstances() {
         CryptoTask.Builder builder = new CryptoTask.Builder()
@@ -224,7 +220,7 @@ class FileCryptorTest {
         CryptoTask task2 = builder.build();
         assertNotSame(task1, task2);
     }
-
+    // Проверяет, что при повторном вызове setPassword() сохраняется последнее переданное значение
     @Test
     void test22_BuilderOverwritesPasswordWhenCalledTwice() {
         CryptoTask task = new CryptoTask.Builder()
@@ -235,9 +231,7 @@ class FileCryptorTest {
                 .build();
         assertEquals("newPass", task.getPassword());
     }
-
-    // --- Блок 3: Тесты фасада FileCryptorFacade и работы с файлами (13 тестов) ---
-
+    // Проверяет физическое создание выходного .enc файла на диске
     @Test
     void test23_EncryptCreatesOutputFile() throws Exception {
         Path src = tempDir.resolve("test.txt");
@@ -247,7 +241,7 @@ class FileCryptorTest {
         facade.processEncryption(createTask(src, enc, "pass"));
         assertTrue(Files.exists(enc));
     }
-
+    // Проверяет сквозной цикл шифрования и дешифрования файла с сохранением исходного текста
     @Test
     void test24_FullEncryptionAndDecryptionCycle() throws Exception {
         Path src = tempDir.resolve("secret.txt");
@@ -261,8 +255,8 @@ class FileCryptorTest {
 
         assertEquals(content, Files.readString(dec, StandardCharsets.UTF_8));
     }
-
-        @Test
+    // Проверяет автоматическое удаление исходного файла после шифрования при deleteOriginal = true
+    @Test
     void test25_DeleteOriginalTrueRemovesSourceAfterEncryption() throws Exception {
         Path src = tempDir.resolve("delete_me.txt");
         Path enc = tempDir.resolve("delete_me.enc");
@@ -279,7 +273,7 @@ class FileCryptorTest {
         assertFalse(Files.exists(src));
         assertTrue(Files.exists(enc));
     }
-
+    // Проверяет сохранение исходного файла при deleteOriginal = false
     @Test
     void test26_DeleteOriginalFalseKeepsSourceAfterEncryption() throws Exception {
         Path src = tempDir.resolve("keep_me.txt");
@@ -296,7 +290,7 @@ class FileCryptorTest {
 
         assertTrue(Files.exists(src));
     }
-
+    // Проверяет удаление зашифрованного файла после успешного дешифрования при deleteOriginal = true
     @Test
     void test27_DeleteOriginalTrueRemovesEncryptedFileAfterDecryption() throws Exception {
         Path src = tempDir.resolve("orig.txt");
@@ -316,7 +310,7 @@ class FileCryptorTest {
         assertFalse(Files.exists(enc));
         assertTrue(Files.exists(dec));
     }
-
+    // Проверяет обработку пустого файла нулевого размера
     @Test
     void test28_EncryptAndDecryptEmptyFile() throws Exception {
         Path src = tempDir.resolve("empty.txt");
@@ -329,7 +323,7 @@ class FileCryptorTest {
 
         assertEquals(0, Files.size(dec));
     }
-
+    // Проверяет побайтовую точность шифрования и дешифрования произвольных бинарных данных
     @Test
     void test29_EncryptAndDecryptBinaryFile() throws Exception {
         Path src = tempDir.resolve("binary.bin");
@@ -343,7 +337,7 @@ class FileCryptorTest {
 
         assertArrayEquals(binaryData, Files.readAllBytes(dec));
     }
-
+    // Проверяет выброс исключения при попытке зашифровать несуществующий файл
     @Test
     void test30_EncryptNonExistentFileThrowsException() {
         Path missing = tempDir.resolve("does_not_exist.txt");
@@ -351,7 +345,7 @@ class FileCryptorTest {
 
         assertThrows(Exception.class, () -> facade.processEncryption(createTask(missing, enc, "pass")));
     }
-
+    // Проверяет выброс исключения при попытке расшифровать несуществующий файл
     @Test
     void test31_DecryptNonExistentFileThrowsException() {
         Path missing = tempDir.resolve("missing.enc");
@@ -359,7 +353,7 @@ class FileCryptorTest {
 
         assertThrows(Exception.class, () -> facade.processDecryption(createTask(missing, dec, "pass")));
     }
-
+    // Проверяет обработку ошибки дешифрования файла с неверным паролем на уровне фасада
     @Test
     void test32_DecryptWithWrongPasswordThrowsException() throws Exception {
         Path src = tempDir.resolve("data.txt");
@@ -370,7 +364,7 @@ class FileCryptorTest {
         facade.processEncryption(createTask(src, enc, "right"));
         assertThrows(Exception.class, () -> facade.processDecryption(createTask(enc, dec, "wrong")));
     }
-
+    // Проверяет работу паттерна Стратегия: динамическую подмену алгоритма шифрования (на тестовый XOR) в рантайме через setStrategy()
     @Test
     void test33_SetStrategySwitchesAlgorithmDynamically() throws Exception {
         Path src = tempDir.resolve("custom.txt");
@@ -399,7 +393,7 @@ class FileCryptorTest {
         byte[] expected = new byte[]{'A' ^ 0x55, 'B' ^ 0x55, 'C' ^ 0x55};
         assertArrayEquals(expected, Files.readAllBytes(enc));
     }
-
+    // Проверяет корректную работу с файлами и директориями, содержащими пробелы в пути
     @Test
     void test34_FileWithSpacesInPath() throws Exception {
         Path subDir = tempDir.resolve("folder with spaces");
@@ -414,7 +408,7 @@ class FileCryptorTest {
 
         assertEquals("Spaces test", Files.readString(dec));
     }
-
+    // Проверяет многократное переиспользование одного экземпляра FileCryptorFacade для серии последовательных задач
     @Test
     void test35_MultipleSequentialTasksWithSameFacade() throws Exception {
         for (int i = 1; i <= 3; i++) {
@@ -428,7 +422,7 @@ class FileCryptorTest {
             assertEquals("Content #" + i, Files.readString(dec));
         }
     }
-
+    // Проверяет детерминированность шифрования при одинаковых входных данных и пароле
     @Test
     void test36_EncryptSameDataWithSamePasswordProducesIdenticalCiphertext() throws Exception {
         byte[] data = "Deterministic AES check".getBytes(StandardCharsets.UTF_8);
@@ -436,22 +430,21 @@ class FileCryptorTest {
         byte[] enc2 = aesStrategy.encrypt(data, "samePassword");
         assertArrayEquals(enc1, enc2);
     }
-
+    // Проверяет сохранность управляющих символов (\n, \r\n, \t) после дешифрования
     @Test
     void test37_EncryptAndDecryptMultilineTextWithNewlines() throws Exception {
         byte[] data = "Line 1\nLine 2\r\nLine 3\tTabbed".getBytes(StandardCharsets.UTF_8);
         byte[] encrypted = aesStrategy.encrypt(data, "multilinePass");
         assertArrayEquals(data, aesStrategy.decrypt(encrypted, "multilinePass"));
     }
-
+    // Проверяет выброс исключения при попытке дешифровать пустой массив без блока дополнения (padding)
     @Test
     void test38_DecryptEmptyByteArrayReturnsEmptyArray() throws Exception {
         byte[] emptyCipher = new byte[0];
         byte[] result = aesStrategy.decrypt(emptyCipher, "anyPass");
         assertArrayEquals(new byte[0], result);
     }
-
-
+    // Проверяет состояние полей объекта по умолчанию, если сеттеры не вызывались
     @Test
     void test39_BuilderSetsNullPathsAndPasswordWhenNotProvided() {
         CryptoTask task = new CryptoTask.Builder().build();
@@ -460,7 +453,7 @@ class FileCryptorTest {
         assertNull(task.getPassword());
         assertFalse(task.isDeleteOriginal());
     }
-
+    // Проверяет корректную перезапись целевого файла, если он уже существовал на диске
     @Test
     void test40_FacadeOverwritesExistingOutputFileOnEncryption() throws Exception {
         Path src = tempDir.resolve("source.txt");
@@ -471,7 +464,7 @@ class FileCryptorTest {
         facade.processEncryption(createTask(src, enc, "pass123"));
         assertNotEquals("Old unencrypted garbage", Files.readString(enc, StandardCharsets.ISO_8859_1));
     }
-
+    // Проверяет работу с файлами во вложенных подкаталогах
     @Test
     void test41_FacadeCreatesOutputInNestedExistingDirectory() throws Exception {
         Path nestedDir = tempDir.resolve("level1/level2");
@@ -485,7 +478,7 @@ class FileCryptorTest {
         facade.processDecryption(createTask(enc, dec, "nestedPass"));
         assertEquals("Nested folder data", Files.readString(dec));
     }
-
+    // Проверяет поддержку кириллицы, символов № и скобок в именах файлов
     @Test
     void test42_FacadeHandlesCyrillicAndSpecialCharsInFileName() throws Exception {
         Path src = tempDir.resolve("отчёт_№1_(финал).txt");
